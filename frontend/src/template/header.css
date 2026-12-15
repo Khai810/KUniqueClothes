@@ -1,0 +1,57 @@
+.container {
+  padding: 2rem 0rem;
+  margin-top: -1rem;
+}
+.modal_cart{
+    overflow-y: auto;
+    overflow-x: hidden !important;
+    position: fixed;
+    top: 2.5rem;
+    background-clip: padding-box;    
+    display: flex;
+
+;
+    justify-content: space-between;
+    z-index: 2;
+    right: 0;
+}
+
+.price {
+  margin-left: 1rem;
+}
+
+.modal-footer {
+  padding-top: 0rem;
+}
+
+.bump {
+  animation: bump 150ms ease-out;
+}
+
+@keyframes bump {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.nav-link{
+  text-transform: uppercase;
+  font-weight: bold;
+  padding: 15px;
+  /* padding: 10px; */
+}
+
+.navbar-brand{
+  margin-right: 100px;
+}
+
+@media (max-width: 768px) {
+  .modal_cart .modal-dialog {
+    max-width: 95% !important;
+    margin: 10px auto;
+  }
+  
+  .modal_cart .modal-body {
+    max-height: 60vh !important;
+  }
+}
