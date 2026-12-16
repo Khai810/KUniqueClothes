@@ -31,18 +31,16 @@ A full-stack fashion e-commerce web application featuring a customer storefront,
 Browser (http://localhost:3000)
    │
    ▼
-Nginx + React SPA (frontend container :80 -> host :3000)
+Nginx Load Balancer & React SPA (frontend container :80 -> host :3000)
    ├── /      ──► React 18 + Redux Toolkit + Bootstrap 5 static bundle
-   └── /api/  ──► Reverse proxy to Spring Boot API (backend:8080)
-                      │
-                      ├──► MySQL 8.4 (Shop data, orders, pessimistic row locks)
-                      ├──► Redis 7   (Response caching, JWT blacklist)
-                      ├──► Cloudinary (Signed image storage & delivery)
-                      ├──► VNPay Sandbox (Online checkout & IPN callback)
-                      └──► SMTP / Gmail (Order confirmation emails)
+   └── /api/  ──► least_conn Load Balancer across 2 Spring Boot instances
+                      ├──► backend-1:8080 ┐
+                      └──► backend-2:8080 ┴──► MySQL 8.4 (row locks)
+                                          ├──► Redis 7   (cache, JWT blacklist, rate limit)
+                                          ├──► Cloudinary, VNPay Sandbox, SMTP
 ```
 
-For detailed diagrams and design decisions, see [docs/architecture.md](docs/architecture.md).
+For detailed diagrams and design decisions, see [docs/architecture.md](docs/architecture.md) and [docs/benchmarks.md](docs/benchmarks.md).
 
 ---
 
@@ -175,9 +173,22 @@ TEST_DB_PASSWORD=change_me ./mvnw test
 
 ---
 
+## Load Balancing & Benchmark Highlights
+
+Tested against the 5-container Docker Compose stack (`nginx` + `backend-1` + `backend-2` + `mysql:8.4` + `redis:7`, reproducible via [scripts/benchmark.py](scripts/benchmark.py)):
+
+- **Nginx `least_conn` Load Balancing:** Verified 50/50 request distribution across `backend-1` and `backend-2` during 100 concurrent checkout requests (`server.forward-headers-strategy: native` preserves client IP for Redis rate limiting).
+- **Read Throughput (Cached):** `GET /api/products/landing` achieved **2,807.61 req/s** at 100 concurrency (**31 ms P50 / 64 ms P95**, 0 failed requests out of 1,500).
+- **Concurrent Checkout Stress Test:** Under **100 concurrent checkout requests** competing for **10 units** of stock, **10 orders succeeded (`HTTP 201`)**, **90 rejected cleanly (`HTTP 400`)**, final stock = **`0`** (**0 overselling**, completed in `0.77s`).
+
+See [docs/benchmarks.md](docs/benchmarks.md) for full tables and commands.
+
+---
+
 ## Documentation
 
 - [System Architecture](docs/architecture.md)
 - [REST API Reference](docs/api-reference.md)
 - [Concurrency Control & VNPay Payment Flow](docs/concurrency-and-payment.md)
+- [Load Balancing & Benchmarks](docs/benchmarks.md)
 - [Deployment & Environment Guide](docs/deployment.md)

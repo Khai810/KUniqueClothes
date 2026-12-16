@@ -10,6 +10,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.LocalDate;
@@ -45,8 +46,12 @@ public class ApplicationInitConfig {
                         .build();
 
                 staff.setAccount(account);
-                staffRepository.save(staff);
-                log.warn("default admin user has been created with default password admin");
+                try {
+                    staffRepository.save(staff);
+                    log.warn("default admin user has been created with default password admin");
+                } catch (DataIntegrityViolationException ex) {
+                    log.info("default admin user already created by another instance");
+                }
             }
         };
     }
